@@ -34,6 +34,12 @@ public static class QuickSetupTool
                 Debug.Log("QuickSetupTool: 'Player' already exists in the scene. Skipped creation.", existing);
             }
 
+            if (existing.GetComponent<PlayerDash2D>() == null)
+            {
+                Undo.AddComponent<PlayerDash2D>(existing);
+                Debug.Log("QuickSetupTool: Added missing PlayerDash2D to existing 'Player'.", existing);
+            }
+
             Selection.activeGameObject = existing;
             return;
         }
@@ -47,6 +53,7 @@ public static class QuickSetupTool
 
         player.AddComponent<BoxCollider2D>();
         player.AddComponent<TopDownMovement2D>();
+        player.AddComponent<PlayerDash2D>();
 
         var rb = player.GetComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
