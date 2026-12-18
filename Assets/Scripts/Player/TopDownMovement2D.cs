@@ -11,11 +11,15 @@ public class TopDownMovement2D : MonoBehaviour
 
     private Rigidbody2D rb;
     private Camera mainCamera;
+    private PlayerDash2D dash;
     private Vector2 moveInput;
+
+    public Vector2 MoveInput => moveInput;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        dash = GetComponent<PlayerDash2D>();
         mainCamera = Camera.main;
 
         if (mainCamera == null)
@@ -32,6 +36,11 @@ public class TopDownMovement2D : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (dash != null && dash.IsDashing)
+        {
+            return;
+        }
+
         rb.linearVelocity = moveInput * moveSpeed;
     }
 
