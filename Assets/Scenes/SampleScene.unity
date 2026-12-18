@@ -354,6 +354,7 @@ GameObject:
   - component: {fileID: 654184858}
   - component: {fileID: 654184857}
   - component: {fileID: 654184862}
+  - component: {fileID: 654184863}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -536,6 +537,21 @@ MonoBehaviour:
   dashSpeed: 16
   dashDuration: 0.15
   dashCooldown: 1.5
+--- !u!114 &654184863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 654184856}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12066687b34ad03438ca6832cf06a87b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSkillQ2D
+  projectilePrefab: {fileID: 7727594073512737882, guid: b25ad3d89016d4a4a9ec14df7bfc3557, type: 3}
+  cooldown: 0.8
+  spawnOffset: 0.6
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

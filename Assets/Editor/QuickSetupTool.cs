@@ -10,12 +10,15 @@ public static class QuickSetupTool
 {
     private const string SpriteFolder = "Assets/Sprites";
     private const string PlayerSpritePath = SpriteFolder + "/PlayerSquare.png";
+    private const string PrefabFolder = "Assets/Prefabs";
+    private const string ProjectilePrefabPath = PrefabFolder + "/ProjectileQ.prefab";
     private const int TextureSize = 32;
 
     [MenuItem("Tools/Setup Player")]
     public static void SetupPlayer()
     {
         Sprite playerSprite = GetOrCreatePlayerSprite();
+        Projectile2D projectilePrefab = GetOrCreateProjectilePrefab(playerSprite);
 
         GameObject existing = GameObject.Find("Player");
         if (existing != null)
@@ -40,6 +43,8 @@ public static class QuickSetupTool
                 Debug.Log("QuickSetupTool: Added missing PlayerDash2D to existing 'Player'.", existing);
             }
 
+            EnsureSkillQ(existing, projectilePrefab);
+
             Selection.activeGameObject = existing;
             return;
         }
@@ -54,6 +59,7 @@ public static class QuickSetupTool
         player.AddComponent<BoxCollider2D>();
         player.AddComponent<TopDownMovement2D>();
         player.AddComponent<PlayerDash2D>();
+        EnsureSkillQ(player, projectilePrefab);
 
         var rb = player.GetComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
@@ -102,6 +108,65 @@ public static class QuickSetupTool
         }
 
         return AssetDatabase.LoadAssetAtPath<Sprite>(PlayerSpritePath);
+    }
+
+    private static void EnsureSkillQ(GameObject player, Projectile2D projectilePrefab)
+    {
+        PlayerSkillQ2D skillQ = player.GetComponent<PlayerSkillQ2D>();
+        if (skillQ == null)
+        {
+            skillQ = Undo.AddComponent<PlayerSkillQ2D>(player);
+            Debug.Log("QuickSetupTool: Added PlayerSkillQ2D to 'Player'.", player);
+        }
+
+        var so = new SerializedObject(skillQ);
+        SerializedProperty prefabProp = so.FindProperty("projectilePrefab");
+        if (prefabProp.objectReferenceValue == null && projectilePrefab != null)
+        {
+            prefabProp.objectReferenceValue = projectilePrefab;
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(skillQ);
+        }
+    }
+
+    private static Projectile2D GetOrCreateProjectilePrefab(Sprite sprite)
+    {
+        GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectilePrefabPath);
+        if (existingPrefab != null)
+        {
+            return existingPrefab.GetComponent<Projectile2D>();
+        }
+
+        if (!AssetDatabase.IsValidFolder(PrefabFolder))
+        {
+            AssetDatabase.CreateFolder("Assets", "Prefabs");
+        }
+
+        var temp = new GameObject("ProjectileQ");
+        try
+        {
+            temp.transform.localScale = new Vector3(0.4f, 0.2f, 1f);
+
+            var sr = temp.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.color = new Color(1f, 0.85f, 0.2f, 1f);
+
+            var col = temp.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+
+            var rb = temp.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 0f;
+
+            temp.AddComponent<Projectile2D>();
+
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(temp, ProjectilePrefabPath);
+            Debug.Log($"QuickSetupTool: Created projectile prefab at {ProjectilePrefabPath}.", saved);
+            return saved != null ? saved.GetComponent<Projectile2D>() : null;
+        }
+        finally
+        {
+            Object.DestroyImmediate(temp);
+        }
     }
 }
 #endif
