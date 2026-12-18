@@ -71,6 +71,33 @@ public static class QuickSetupTool
         Debug.Log("QuickSetupTool: Created and configured 'Player' successfully.", player);
     }
 
+    [MenuItem("Tools/Setup Dummy")]
+    public static void SetupDummy()
+    {
+        GameObject existing = GameObject.Find("Dummy");
+        if (existing != null)
+        {
+            Selection.activeGameObject = existing;
+            Debug.Log("QuickSetupTool: 'Dummy' already exists in the scene. Skipped creation.", existing);
+            return;
+        }
+
+        Sprite sprite = GetOrCreatePlayerSprite();
+        var dummy = new GameObject("Dummy");
+        Undo.RegisterCreatedObjectUndo(dummy, "Setup Dummy");
+        dummy.transform.position = new Vector3(4f, 0f, 0f);
+
+        var sr = dummy.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.color = new Color(0.9f, 0.25f, 0.25f, 1f);
+
+        dummy.AddComponent<BoxCollider2D>();
+        dummy.AddComponent<EnemyDummy2D>();
+
+        Selection.activeGameObject = dummy;
+        Debug.Log("QuickSetupTool: Created and configured 'Dummy' at (4, 0, 0).", dummy);
+    }
+
     private static Sprite GetOrCreatePlayerSprite()
     {
         Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlayerSpritePath);
