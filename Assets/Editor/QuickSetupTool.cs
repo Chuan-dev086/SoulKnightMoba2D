@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -7,14 +8,33 @@ using UnityEngine;
 /// </summary>
 public static class QuickSetupTool
 {
+    private const string SpriteFolder = "Assets/Sprites";
+    private const string PlayerSpritePath = SpriteFolder + "/PlayerSquare.png";
+    private const int TextureSize = 32;
+
     [MenuItem("Tools/Setup Player")]
     public static void SetupPlayer()
     {
+        Sprite playerSprite = GetOrCreatePlayerSprite();
+
         GameObject existing = GameObject.Find("Player");
         if (existing != null)
         {
+            var existingSr = existing.GetComponent<SpriteRenderer>();
+            if (existingSr != null && existingSr.sprite != playerSprite)
+            {
+                Undo.RecordObject(existingSr, "Assign Player Sprite");
+                existingSr.sprite = playerSprite;
+                existingSr.color = Color.white;
+                EditorUtility.SetDirty(existingSr);
+                Debug.Log("QuickSetupTool: Updated existing 'Player' SpriteRenderer with PlayerSquare sprite.", existing);
+            }
+            else
+            {
+                Debug.Log("QuickSetupTool: 'Player' already exists in the scene. Skipped creation.", existing);
+            }
+
             Selection.activeGameObject = existing;
-            Debug.Log("QuickSetupTool: 'Player' already exists in the scene. Skipped creation.", existing);
             return;
         }
 
@@ -22,13 +42,7 @@ public static class QuickSetupTool
         Undo.RegisterCreatedObjectUndo(player, "Setup Player");
 
         var sr = player.AddComponent<SpriteRenderer>();
-        // ponytail: uses whiteTexture (4x4 at 4 PPU => 1x1 world unit) to avoid bundling a sprite asset.
-        sr.sprite = Sprite.Create(
-            Texture2D.whiteTexture,
-            new Rect(0f, 0f, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height),
-            new Vector2(0.5f, 0.5f),
-            Texture2D.whiteTexture.width
-        );
+        sr.sprite = playerSprite;
         sr.color = Color.white;
 
         player.AddComponent<BoxCollider2D>();
@@ -40,6 +54,47 @@ public static class QuickSetupTool
 
         Selection.activeGameObject = player;
         Debug.Log("QuickSetupTool: Created and configured 'Player' successfully.", player);
+    }
+
+    private static Sprite GetOrCreatePlayerSprite()
+    {
+        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlayerSpritePath);
+        if (sprite != null)
+        {
+            return sprite;
+        }
+
+        if (!AssetDatabase.IsValidFolder(SpriteFolder))
+        {
+            AssetDatabase.CreateFolder("Assets", "Sprites");
+        }
+
+        var tex = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
+        var pixels = new Color32[TextureSize * TextureSize];
+        var white = new Color32(255, 255, 255, 255);
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = white;
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply();
+
+        File.WriteAllBytes(PlayerSpritePath, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+
+        AssetDatabase.Refresh();
+
+        var importer = AssetImporter.GetAtPath(PlayerSpritePath) as TextureImporter;
+        if (importer != null)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = TextureSize;
+            importer.SaveAndReimport();
+        }
+
+        return AssetDatabase.LoadAssetAtPath<Sprite>(PlayerSpritePath);
     }
 }
 #endif
