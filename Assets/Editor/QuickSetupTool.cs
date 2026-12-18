@@ -1,0 +1,100 @@
+#if UNITY_EDITOR
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// One-click editor helper to create a configured Player object in the active scene.
+/// </summary>
+public static class QuickSetupTool
+{
+    private const string SpriteFolder = "Assets/Sprites";
+    private const string PlayerSpritePath = SpriteFolder + "/PlayerSquare.png";
+    private const int TextureSize = 32;
+
+    [MenuItem("Tools/Setup Player")]
+    public static void SetupPlayer()
+    {
+        Sprite playerSprite = GetOrCreatePlayerSprite();
+
+        GameObject existing = GameObject.Find("Player");
+        if (existing != null)
+        {
+            var existingSr = existing.GetComponent<SpriteRenderer>();
+            if (existingSr != null && existingSr.sprite != playerSprite)
+            {
+                Undo.RecordObject(existingSr, "Assign Player Sprite");
+                existingSr.sprite = playerSprite;
+                existingSr.color = Color.white;
+                EditorUtility.SetDirty(existingSr);
+                Debug.Log("QuickSetupTool: Updated existing 'Player' SpriteRenderer with PlayerSquare sprite.", existing);
+            }
+            else
+            {
+                Debug.Log("QuickSetupTool: 'Player' already exists in the scene. Skipped creation.", existing);
+            }
+
+            Selection.activeGameObject = existing;
+            return;
+        }
+
+        var player = new GameObject("Player");
+        Undo.RegisterCreatedObjectUndo(player, "Setup Player");
+
+        var sr = player.AddComponent<SpriteRenderer>();
+        sr.sprite = playerSprite;
+        sr.color = Color.white;
+
+        player.AddComponent<BoxCollider2D>();
+        player.AddComponent<TopDownMovement2D>();
+
+        var rb = player.GetComponent<Rigidbody2D>();
+        rb.gravityScale = 0f;
+        rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+
+        Selection.activeGameObject = player;
+        Debug.Log("QuickSetupTool: Created and configured 'Player' successfully.", player);
+    }
+
+    private static Sprite GetOrCreatePlayerSprite()
+    {
+        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlayerSpritePath);
+        if (sprite != null)
+        {
+            return sprite;
+        }
+
+        if (!AssetDatabase.IsValidFolder(SpriteFolder))
+        {
+            AssetDatabase.CreateFolder("Assets", "Sprites");
+        }
+
+        var tex = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
+        var pixels = new Color32[TextureSize * TextureSize];
+        var white = new Color32(255, 255, 255, 255);
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = white;
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply();
+
+        File.WriteAllBytes(PlayerSpritePath, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+
+        AssetDatabase.Refresh();
+
+        var importer = AssetImporter.GetAtPath(PlayerSpritePath) as TextureImporter;
+        if (importer != null)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = TextureSize;
+            importer.SaveAndReimport();
+        }
+
+        return AssetDatabase.LoadAssetAtPath<Sprite>(PlayerSpritePath);
+    }
+}
+#endif
