@@ -45,6 +45,7 @@ public static class QuickSetupTool
 
             EnsureSkillQ(existing, projectilePrefab);
             EnsureBasicAttack(existing, projectilePrefab);
+            EnsureUltR(existing, projectilePrefab);
 
             Selection.activeGameObject = existing;
             return;
@@ -62,6 +63,7 @@ public static class QuickSetupTool
         player.AddComponent<PlayerDash2D>();
         EnsureSkillQ(player, projectilePrefab);
         EnsureBasicAttack(player, projectilePrefab);
+        EnsureUltR(player, projectilePrefab);
 
         var rb = player.GetComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
@@ -174,6 +176,25 @@ public static class QuickSetupTool
             prefabProp.objectReferenceValue = projectilePrefab;
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(basicAttack);
+        }
+    }
+
+    private static void EnsureUltR(GameObject player, Projectile2D projectilePrefab)
+    {
+        PlayerUltR2D ultR = player.GetComponent<PlayerUltR2D>();
+        if (ultR == null)
+        {
+            ultR = Undo.AddComponent<PlayerUltR2D>(player);
+            Debug.Log("QuickSetupTool: Added PlayerUltR2D to 'Player'.", player);
+        }
+
+        var so = new SerializedObject(ultR);
+        SerializedProperty prefabProp = so.FindProperty("projectilePrefab");
+        if (prefabProp.objectReferenceValue == null && projectilePrefab != null)
+        {
+            prefabProp.objectReferenceValue = projectilePrefab;
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(ultR);
         }
     }
 
