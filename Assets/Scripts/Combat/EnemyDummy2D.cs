@@ -59,7 +59,7 @@ public class EnemyDummy2D : MonoBehaviour
         }
 
         Vector2 direction = (Vector2)(targetPlayer.transform.position - transform.position);
-        rb.linearVelocity = direction.sqrMagnitude > 0.01f
+        rb.linearVelocity = direction.sqrMagnitude > 0.05f
             ? direction.normalized * moveSpeed
             : Vector2.zero;
     }

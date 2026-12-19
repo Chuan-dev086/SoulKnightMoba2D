@@ -96,7 +96,8 @@ public static class QuickSetupTool
         sr.sprite = sprite;
         sr.color = new Color(0.9f, 0.25f, 0.25f, 1f);
 
-        dummy.AddComponent<BoxCollider2D>();
+        var col = dummy.AddComponent<BoxCollider2D>();
+        col.isTrigger = true;
         EnsureEnemyRigidbody(dummy);
         dummy.AddComponent<EnemyDummy2D>();
 
@@ -134,14 +135,22 @@ public static class QuickSetupTool
         GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefabPath);
         if (existingPrefab != null)
         {
-            if (existingPrefab.GetComponent<Rigidbody2D>() == null)
+            var existingCol = existingPrefab.GetComponent<BoxCollider2D>();
+            bool needsRb = existingPrefab.GetComponent<Rigidbody2D>() == null;
+            bool needsTrigger = existingCol != null && !existingCol.isTrigger;
+            if (needsRb || needsTrigger)
             {
                 using (var editScope = new PrefabUtility.EditPrefabContentsScope(EnemyPrefabPath))
                 {
                     EnsureEnemyRigidbody(editScope.prefabContentsRoot);
+                    var col = editScope.prefabContentsRoot.GetComponent<BoxCollider2D>();
+                    if (col != null)
+                    {
+                        col.isTrigger = true;
+                    }
                 }
 
-                Debug.Log($"QuickSetupTool: Added missing Rigidbody2D to {EnemyPrefabPath}.");
+                Debug.Log($"QuickSetupTool: Updated enemy physics (Rigidbody2D / isTrigger) on {EnemyPrefabPath}.");
             }
 
             return existingPrefab.GetComponent<EnemyDummy2D>();
@@ -159,7 +168,8 @@ public static class QuickSetupTool
             sr.sprite = sprite;
             sr.color = new Color(0.9f, 0.25f, 0.25f, 1f);
 
-            temp.AddComponent<BoxCollider2D>();
+            var col = temp.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
             EnsureEnemyRigidbody(temp);
             temp.AddComponent<EnemyDummy2D>();
 
