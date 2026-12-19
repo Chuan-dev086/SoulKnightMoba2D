@@ -43,6 +43,11 @@ public class Projectile2D : MonoBehaviour
             return;
         }
 
+        if (other.TryGetComponent(out EnemyDummy2D dummy))
+        {
+            dummy.TakeDamage(damage);
+        }
+
         Destroy(gameObject);
     }
 }
