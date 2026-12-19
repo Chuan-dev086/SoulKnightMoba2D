@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Enemy target that chases a living player, deals contact damage, flashes white on hit, and notifies on defeat.
 /// </summary>
-[RequireComponent(typeof(SpriteRenderer), typeof(Collider2D))]
+[RequireComponent(typeof(SpriteRenderer), typeof(Collider2D), typeof(Rigidbody2D))]
 public class EnemyDummy2D : MonoBehaviour
 {
     public static event Action OnAnyEnemyDefeated;
@@ -15,6 +15,7 @@ public class EnemyDummy2D : MonoBehaviour
     [SerializeField] private int contactDamage = 10;
 
     private SpriteRenderer spriteRenderer;
+    private Rigidbody2D rb;
     private Color baseColor;
     private PlayerHealth2D targetPlayer;
     private int currentHealth;
@@ -24,6 +25,9 @@ public class EnemyDummy2D : MonoBehaviour
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+        rb = GetComponent<Rigidbody2D>();
+        rb.gravityScale = 0f;
+        rb.freezeRotation = true;
         baseColor = spriteRenderer.color;
         currentHealth = maxHealth;
     }
@@ -44,17 +48,20 @@ public class EnemyDummy2D : MonoBehaviour
                 spriteRenderer.color = baseColor;
             }
         }
+    }
 
+    private void FixedUpdate()
+    {
         if (isDead || targetPlayer == null || targetPlayer.IsDead || moveSpeed <= 0f)
         {
+            rb.linearVelocity = Vector2.zero;
             return;
         }
 
-        Vector3 direction = targetPlayer.transform.position - transform.position;
-        if (direction.sqrMagnitude > 0.01f)
-        {
-            transform.position += direction.normalized * (moveSpeed * Time.deltaTime);
-        }
+        Vector2 direction = (Vector2)(targetPlayer.transform.position - transform.position);
+        rb.linearVelocity = direction.sqrMagnitude > 0.01f
+            ? direction.normalized * moveSpeed
+            : Vector2.zero;
     }
 
     public void TakeDamage(int amount)

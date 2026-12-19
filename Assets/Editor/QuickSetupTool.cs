@@ -97,6 +97,7 @@ public static class QuickSetupTool
         sr.color = new Color(0.9f, 0.25f, 0.25f, 1f);
 
         dummy.AddComponent<BoxCollider2D>();
+        EnsureEnemyRigidbody(dummy);
         dummy.AddComponent<EnemyDummy2D>();
 
         Selection.activeGameObject = dummy;
@@ -133,6 +134,16 @@ public static class QuickSetupTool
         GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefabPath);
         if (existingPrefab != null)
         {
+            if (existingPrefab.GetComponent<Rigidbody2D>() == null)
+            {
+                using (var editScope = new PrefabUtility.EditPrefabContentsScope(EnemyPrefabPath))
+                {
+                    EnsureEnemyRigidbody(editScope.prefabContentsRoot);
+                }
+
+                Debug.Log($"QuickSetupTool: Added missing Rigidbody2D to {EnemyPrefabPath}.");
+            }
+
             return existingPrefab.GetComponent<EnemyDummy2D>();
         }
 
@@ -149,6 +160,7 @@ public static class QuickSetupTool
             sr.color = new Color(0.9f, 0.25f, 0.25f, 1f);
 
             temp.AddComponent<BoxCollider2D>();
+            EnsureEnemyRigidbody(temp);
             temp.AddComponent<EnemyDummy2D>();
 
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(temp, EnemyPrefabPath);
@@ -159,6 +171,18 @@ public static class QuickSetupTool
         {
             Object.DestroyImmediate(temp);
         }
+    }
+
+    private static void EnsureEnemyRigidbody(GameObject target)
+    {
+        var rb = target.GetComponent<Rigidbody2D>();
+        if (rb == null)
+        {
+            rb = target.AddComponent<Rigidbody2D>();
+        }
+
+        rb.gravityScale = 0f;
+        rb.freezeRotation = true;
     }
 
     private static void EnsureArenaWalls()

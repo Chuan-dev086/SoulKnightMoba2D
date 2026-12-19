@@ -70,8 +70,18 @@ public class PlayerHealth2D : MonoBehaviour
         if (currentHealth <= 0)
         {
             isDead = true;
+            DisableActionScripts();
             Debug.Log("Player defeated!", this);
             OnDied?.Invoke();
         }
+    }
+
+    private void DisableActionScripts()
+    {
+        if (TryGetComponent(out TopDownMovement2D movement)) movement.enabled = false;
+        if (TryGetComponent(out PlayerDash2D dash)) dash.enabled = false;
+        if (TryGetComponent(out PlayerBasicAttack2D basicAttack)) basicAttack.enabled = false;
+        if (TryGetComponent(out PlayerSkillQ2D skillQ)) skillQ.enabled = false;
+        if (TryGetComponent(out PlayerUltR2D ultR)) ultR.enabled = false;
     }
 }
