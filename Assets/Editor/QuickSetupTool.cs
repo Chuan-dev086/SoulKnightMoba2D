@@ -12,6 +12,7 @@ public static class QuickSetupTool
     private const string PlayerSpritePath = SpriteFolder + "/PlayerSquare.png";
     private const string PrefabFolder = "Assets/Prefabs";
     private const string ProjectilePrefabPath = PrefabFolder + "/ProjectileQ.prefab";
+    private const string EnemyPrefabPath = PrefabFolder + "/EnemyChaser.prefab";
     private const int TextureSize = 32;
 
     [MenuItem("Tools/Setup Player")]
@@ -46,6 +47,7 @@ public static class QuickSetupTool
             EnsureSkillQ(existing, projectilePrefab);
             EnsureBasicAttack(existing, projectilePrefab);
             EnsureUltR(existing, projectilePrefab);
+            EnsurePlayerHealth(existing);
 
             Selection.activeGameObject = existing;
             return;
@@ -64,6 +66,7 @@ public static class QuickSetupTool
         EnsureSkillQ(player, projectilePrefab);
         EnsureBasicAttack(player, projectilePrefab);
         EnsureUltR(player, projectilePrefab);
+        EnsurePlayerHealth(player);
 
         var rb = player.GetComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
@@ -98,6 +101,136 @@ public static class QuickSetupTool
 
         Selection.activeGameObject = dummy;
         Debug.Log("QuickSetupTool: Created and configured 'Dummy' at (4, 0, 0).", dummy);
+    }
+
+    [MenuItem("Tools/Setup Playable Game")]
+    public static void SetupPlayableGame()
+    {
+        SetupPlayer();
+
+        Sprite sprite = GetOrCreatePlayerSprite();
+        EnemyDummy2D enemyPrefab = GetOrCreateEnemyPrefab(sprite);
+
+        EnsureArenaWalls();
+        EnsureEnemySpawner(enemyPrefab);
+        EnsureCameraFollow();
+        EnsureGameHUD();
+
+        Debug.Log("QuickSetupTool: Playable game loop setup complete.");
+    }
+
+    private static void EnsurePlayerHealth(GameObject player)
+    {
+        if (player.GetComponent<PlayerHealth2D>() == null)
+        {
+            Undo.AddComponent<PlayerHealth2D>(player);
+            Debug.Log("QuickSetupTool: Added PlayerHealth2D to 'Player'.", player);
+        }
+    }
+
+    private static EnemyDummy2D GetOrCreateEnemyPrefab(Sprite sprite)
+    {
+        GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefabPath);
+        if (existingPrefab != null)
+        {
+            return existingPrefab.GetComponent<EnemyDummy2D>();
+        }
+
+        if (!AssetDatabase.IsValidFolder(PrefabFolder))
+        {
+            AssetDatabase.CreateFolder("Assets", "Prefabs");
+        }
+
+        var temp = new GameObject("EnemyChaser");
+        try
+        {
+            var sr = temp.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.color = new Color(0.9f, 0.25f, 0.25f, 1f);
+
+            temp.AddComponent<BoxCollider2D>();
+            temp.AddComponent<EnemyDummy2D>();
+
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(temp, EnemyPrefabPath);
+            Debug.Log($"QuickSetupTool: Created enemy prefab at {EnemyPrefabPath}.", saved);
+            return saved != null ? saved.GetComponent<EnemyDummy2D>() : null;
+        }
+        finally
+        {
+            Object.DestroyImmediate(temp);
+        }
+    }
+
+    private static void EnsureArenaWalls()
+    {
+        if (GameObject.Find("ArenaWalls") != null)
+        {
+            return;
+        }
+
+        var root = new GameObject("ArenaWalls");
+        Undo.RegisterCreatedObjectUndo(root, "Create Arena Walls");
+
+        CreateWall(root.transform, "WallTop", new Vector2(0f, 6f), new Vector2(22f, 1f));
+        CreateWall(root.transform, "WallBottom", new Vector2(0f, -6f), new Vector2(22f, 1f));
+        CreateWall(root.transform, "WallLeft", new Vector2(-10.5f, 0f), new Vector2(1f, 13f));
+        CreateWall(root.transform, "WallRight", new Vector2(10.5f, 0f), new Vector2(1f, 13f));
+    }
+
+    private static void CreateWall(Transform parent, string name, Vector2 pos, Vector2 size)
+    {
+        var wall = new GameObject(name);
+        wall.transform.SetParent(parent, false);
+        wall.transform.position = pos;
+        var col = wall.AddComponent<BoxCollider2D>();
+        col.size = size;
+    }
+
+    private static void EnsureEnemySpawner(EnemyDummy2D enemyPrefab)
+    {
+        EnemySpawner2D spawner = Object.FindFirstObjectByType<EnemySpawner2D>();
+        if (spawner == null)
+        {
+            var go = new GameObject("EnemySpawner");
+            Undo.RegisterCreatedObjectUndo(go, "Create EnemySpawner");
+            spawner = go.AddComponent<EnemySpawner2D>();
+        }
+
+        var so = new SerializedObject(spawner);
+        SerializedProperty prefabProp = so.FindProperty("enemyPrefab");
+        if (prefabProp.objectReferenceValue == null && enemyPrefab != null)
+        {
+            prefabProp.objectReferenceValue = enemyPrefab;
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(spawner);
+        }
+    }
+
+    private static void EnsureCameraFollow()
+    {
+        Camera mainCam = Camera.main;
+        if (mainCam == null)
+        {
+            Debug.LogWarning("QuickSetupTool: Main Camera not found. Skipping CameraFollow2D setup.");
+            return;
+        }
+
+        if (mainCam.GetComponent<CameraFollow2D>() == null)
+        {
+            Undo.AddComponent<CameraFollow2D>(mainCam.gameObject);
+        }
+    }
+
+    private static void EnsureGameHUD()
+    {
+        if (Object.FindFirstObjectByType<GameHUD2D>() != null)
+        {
+            return;
+        }
+
+        var go = new GameObject("GameHUD");
+        Undo.RegisterCreatedObjectUndo(go, "Create GameHUD");
+        go.AddComponent<GameHUD2D>();
     }
 
     private static Sprite GetOrCreatePlayerSprite()
