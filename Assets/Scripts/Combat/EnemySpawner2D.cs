@@ -10,6 +10,7 @@ public class EnemySpawner2D : MonoBehaviour
     [SerializeField] private int maxEnemies = 10;
     [SerializeField] private float spawnHalfWidth = 9f;
     [SerializeField] private float spawnHalfHeight = 5f;
+    [SerializeField] private float minSpawnDistanceFromPlayer = 4f;
 
     private PlayerHealth2D playerHealth;
     private float spawnTimer;
@@ -59,13 +60,24 @@ public class EnemySpawner2D : MonoBehaviour
 
     private void SpawnAtEdge()
     {
-        Vector2 pos = Random.Range(0, 4) switch
+        float minSqrDist = minSpawnDistanceFromPlayer * minSpawnDistanceFromPlayer;
+        Vector2 pos = Vector2.zero;
+
+        for (int attempt = 0; attempt < 5; attempt++)
         {
-            0 => new Vector2(-spawnHalfWidth, Random.Range(-spawnHalfHeight, spawnHalfHeight)),
-            1 => new Vector2(spawnHalfWidth, Random.Range(-spawnHalfHeight, spawnHalfHeight)),
-            2 => new Vector2(Random.Range(-spawnHalfWidth, spawnHalfWidth), -spawnHalfHeight),
-            _ => new Vector2(Random.Range(-spawnHalfWidth, spawnHalfWidth), spawnHalfHeight),
-        };
+            pos = Random.Range(0, 4) switch
+            {
+                0 => new Vector2(-spawnHalfWidth, Random.Range(-spawnHalfHeight, spawnHalfHeight)),
+                1 => new Vector2(spawnHalfWidth, Random.Range(-spawnHalfHeight, spawnHalfHeight)),
+                2 => new Vector2(Random.Range(-spawnHalfWidth, spawnHalfWidth), -spawnHalfHeight),
+                _ => new Vector2(Random.Range(-spawnHalfWidth, spawnHalfWidth), spawnHalfHeight),
+            };
+
+            if (playerHealth == null || ((Vector2)playerHealth.transform.position - pos).sqrMagnitude >= minSqrDist)
+            {
+                break;
+            }
+        }
 
         Instantiate(enemyPrefab, pos, Quaternion.identity);
         activeEnemies++;

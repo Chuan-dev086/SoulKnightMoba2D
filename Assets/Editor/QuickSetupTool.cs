@@ -113,7 +113,7 @@ public static class QuickSetupTool
         Sprite sprite = GetOrCreatePlayerSprite();
         EnemyDummy2D enemyPrefab = GetOrCreateEnemyPrefab(sprite);
 
-        EnsureArenaWalls();
+        EnsureArenaWalls(sprite);
         EnsureEnemySpawner(enemyPrefab);
         EnsureCameraFollow();
         EnsureGameHUD();
@@ -195,29 +195,35 @@ public static class QuickSetupTool
         rb.freezeRotation = true;
     }
 
-    private static void EnsureArenaWalls()
+    private static void EnsureArenaWalls(Sprite wallSprite)
     {
-        if (GameObject.Find("ArenaWalls") != null)
+        GameObject existing = GameObject.Find("ArenaWalls");
+        if (existing != null)
         {
-            return;
+            Undo.DestroyObjectImmediate(existing);
         }
 
         var root = new GameObject("ArenaWalls");
         Undo.RegisterCreatedObjectUndo(root, "Create Arena Walls");
 
-        CreateWall(root.transform, "WallTop", new Vector2(0f, 6f), new Vector2(22f, 1f));
-        CreateWall(root.transform, "WallBottom", new Vector2(0f, -6f), new Vector2(22f, 1f));
-        CreateWall(root.transform, "WallLeft", new Vector2(-10.5f, 0f), new Vector2(1f, 13f));
-        CreateWall(root.transform, "WallRight", new Vector2(10.5f, 0f), new Vector2(1f, 13f));
+        CreateWall(root.transform, "WallTop", new Vector2(0f, 7f), new Vector2(26f, 1f), wallSprite);
+        CreateWall(root.transform, "WallBottom", new Vector2(0f, -7f), new Vector2(26f, 1f), wallSprite);
+        CreateWall(root.transform, "WallLeft", new Vector2(-12.5f, 0f), new Vector2(1f, 15f), wallSprite);
+        CreateWall(root.transform, "WallRight", new Vector2(12.5f, 0f), new Vector2(1f, 15f), wallSprite);
     }
 
-    private static void CreateWall(Transform parent, string name, Vector2 pos, Vector2 size)
+    private static void CreateWall(Transform parent, string name, Vector2 pos, Vector2 size, Sprite wallSprite)
     {
         var wall = new GameObject(name);
         wall.transform.SetParent(parent, false);
         wall.transform.position = pos;
-        var col = wall.AddComponent<BoxCollider2D>();
-        col.size = size;
+        wall.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+        var sr = wall.AddComponent<SpriteRenderer>();
+        sr.sprite = wallSprite;
+        sr.color = new Color(0.25f, 0.25f, 0.3f, 1f);
+
+        wall.AddComponent<BoxCollider2D>();
     }
 
     private static void EnsureEnemySpawner(EnemyDummy2D enemyPrefab)
